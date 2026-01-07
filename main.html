@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome - DonateNow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #F6FAFD 0%, #ECE9FF 100%);
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, #2557D6 0%, #161A70 100%);
+            box-shadow: 0 3px 22px 0 rgba(51, 66, 223, 0.10);
+        }
+
+        .navbar-brand,
+        .nav-link {
+            color: #fcfcfc !important;
+            font-weight: 600;
+        }
+
+        .profile-mini {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-left: 14px;
+            border: 3px solid #fff;
+        }
+
+        .main-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .main-section img {
+            max-width: 360px;
+            width: 90vw;
+            border-radius: 18px;
+            box-shadow: 0 8px 32px 0 rgba(41, 63, 194, 0.10);
+            border: 4px solid #e1eaff;
+        }
+
+        .btn-donate {
+            font-size: 1.28em;
+            padding: 15px 40px;
+            border-radius: 14px;
+            font-weight: 700;
+            background: linear-gradient(100deg, #51e6a4 10%, #11d067 90%);
+            color: #fff;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-donate:hover {
+            transform: translateY(-2px) scale(1.04);
+        }
+
+        .modal-content {
+            border-radius: 18px;
+            border: none;
+        }
+
+        .modal-header {
+            background: linear-gradient(92deg, #2557D6 0%, #161A70 100%);
+        }
+
+        .modal-title {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .form-control:disabled,
+        .form-control[readonly] {
+            background: #eff3ff;
+        }
+
+        .password-group {
+            position: relative;
+        }
+
+        .password-group i {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+        }
+
+        #map {
+            height: 200px;
+            border-radius: 10px;
+            margin-top: 5px;
+        }
+
+        /* --- STYLES FOR NEW HISTORY TABLE --- */
+        .table th {
+            color: #6c757d;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9em;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">💙 DonateNow</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="#">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" onclick="showDetails()">My Details</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-bs-toggle="modal"
+                            data-bs-target="#historyModal">Donation History</a></li>
+                    <li class="nav-item"><a class="nav-link text-danger" href="#" onclick="logout()">Sign Out</a></li>
+                </ul>
+                <div class="d-flex align-items-center ms-3">
+                    <span class="text-white fw-semibold" id="navUserName"></span>
+                    <img id="navProfileImg" class="profile-mini" src="" alt="User">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-section">
+        <img src="donation.jpg" alt="Donation background image">
+        <a href="donate.html" class="btn btn-success btn-donate">Donate Now</a>
+    </div>
+
+    <div class="modal fade" id="detailsModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">User Details</h5><button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label">User ID:</label><input type="text" id="detailUserId"
+                            class="form-control" disabled></div>
+                    <div class="mb-2"><label class="form-label">Name:</label><input type="text" id="detailName"
+                            class="form-control" disabled></div>
+                    <div class="mb-2"><label class="form-label">Age:</label><input type="number" id="detailAge"
+                            class="form-control" disabled></div>
+                    <div class="mb-2"><label class="form-label">WhatsApp:</label><input type="text" id="detailWhatsApp"
+                            class="form-control" disabled></div>
+                    <div class="mb-2"><label class="form-label">Location:</label><input type="text" id="detailLocation"
+                            class="form-control" readonly></div>
+                    <div id="map"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="settingsBtn" onclick="enableEdit()">Settings</button>
+                    <button class="btn btn-success" id="saveBtn" onclick="saveDetails()"
+                        style="display:none;">Save</button>
+                    <button class="btn btn-danger" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="historyModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">My Donation History</h5><button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="historyBody"></div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">Close</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // --- Global Variables ---
+        let name = localStorage.getItem("userName") || "Guest";
+        let image = localStorage.getItem("userImage") || "https://via.placeholder.com/120";
+        let lat = localStorage.getItem("userLat");
+        let lng = localStorage.getItem("userLng");
+        let locationText = localStorage.getItem("userLocation") || "Not set";
+
+        let map;
+        let marker;
+
+        // --- Initial Page Load ---
+        document.getElementById("navUserName").innerText = name;
+        document.getElementById("navProfileImg").src = image;
+
+        // --- Details Modal Functions ---
+        function showDetails() {
+            document.getElementById("detailUserId").value = localStorage.getItem("userId") || "-";
+            document.getElementById("detailName").value = name;
+            document.getElementById("detailAge").value = localStorage.getItem("userAge") || "-";
+            document.getElementById("detailLocation").value = locationText;
+            document.getElementById("detailWhatsApp").value = localStorage.getItem("userWhatsApp") || "-";
+
+            const detailsModal = new bootstrap.Modal(document.getElementById("detailsModal"));
+            detailsModal.show();
+
+            setTimeout(() => {
+                const mapElement = document.getElementById("map");
+                if (mapElement && !mapElement._leaflet_id) { // Prevents re-initialization
+                    map = L.map("map").setView([lat || 20.5937, lng || 78.9629], lat ? 13 : 5);
+                    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+
+                    if (lat && lng) {
+                        marker = L.marker([lat, lng]).addTo(map);
+                    }
+
+                    map.on("click", (e) => {
+                        if (document.getElementById("detailName").disabled) return;
+
+                        const newLatLng = e.latlng;
+                        if (!marker) {
+                            marker = L.marker(newLatLng).addTo(map);
+                        } else {
+                            marker.setLatLng(newLatLng);
+                        }
+
+                        lat = newLatLng.lat;
+                        lng = newLatLng.lng;
+                        locationText = `Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}`;
+                        document.getElementById("detailLocation").value = locationText;
+                    });
+                }
+            }, 200);
+        }
+
+        function enableEdit() {
+            document.getElementById("detailName").disabled = false;
+            document.getElementById("detailAge").disabled = false;
+            document.getElementById("detailWhatsApp").disabled = false;
+            document.getElementById("settingsBtn").style.display = "none";
+            document.getElementById("saveBtn").style.display = "inline-block";
+        }
+
+        function saveDetails() {
+            name = document.getElementById("detailName").value;
+            const age = document.getElementById("detailAge").value;
+            const whatsapp = document.getElementById("detailWhatsApp").value;
+
+            localStorage.setItem("userName", name);
+            localStorage.setItem("userAge", age);
+            localStorage.setItem("userWhatsApp", whatsapp);
+            localStorage.setItem("userLocation", locationText);
+            if (lat && lng) {
+                localStorage.setItem("userLat", lat);
+                localStorage.setItem("userLng", lng);
+            }
+
+            document.getElementById("navUserName").innerText = name;
+
+            document.getElementById("detailName").disabled = true;
+            document.getElementById("detailAge").disabled = true;
+            document.getElementById("detailWhatsApp").disabled = true;
+            document.getElementById("settingsBtn").style.display = "inline-block";
+            document.getElementById("saveBtn").style.display = "none";
+
+            alert("Details updated successfully!");
+            bootstrap.Modal.getInstance(document.getElementById("detailsModal")).hide();
+        }
+
+        function logout() {
+            if (confirm("Are you sure you want to logout?")) {
+                localStorage.clear();
+                window.location.href = "signin.html";
+            }
+        }
+
+        // --- History Modal Functions ---
+        const historyModal = document.getElementById('historyModal');
+        const historyBody = document.getElementById('historyBody');
+
+        // --- Filtered History Rendering ---
+        async function renderDonationHistory() {
+            const historyBody = document.getElementById('historyBody');
+            const currentUser = localStorage.getItem("userName") || "Guest";
+            const API_URL = 'http://localhost:3000/api';
+
+            historyBody.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+            try {
+                // Fetch both donations and bookings
+                const [donationsRes, bookingsRes] = await Promise.all([
+                    fetch(`${API_URL}/donations`),
+                    fetch(`${API_URL}/bookings`)
+                ]);
+
+                const donations = await donationsRes.json();
+                const bookings = await bookingsRes.json();
+
+                // Merge and Map
+                const allEvents = [
+                    ...donations.map(d => ({
+                        ...d,
+                        title: d.type === 'Money' ? 'Monetary Donation' : `${d.type} Donation`,
+                        details: d.type === 'Money' ? `₹${d.amount}` :
+                            d.type === 'Student Sponsorship' ? `Sponsorship: ₹${d.amount}` :
+                                `${d.quantity} ${d.items}`,
+                        status: 'Completed'
+                    })),
+                    ...bookings.map(b => ({
+                        ...b,
+                        date: b.bookedAt || b.bookingDate,
+                        title: 'Food Booking',
+                        details: `${b.meals} meals`,
+                        status: 'Scheduled'
+                    }))
+                ];
+
+                // Filter by User
+                const userEvents = allEvents.filter(e => e.userName === currentUser);
+
+                if (userEvents.length === 0) {
+                    historyBody.innerHTML = '<p class="text-center text-muted">You have not made any donations yet.</p>';
+                    return;
+                }
+
+                // Sort by date (newest first)
+                userEvents.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                let historyHTML = `
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" class="py-3 ps-3">Date</th>
+                                <th scope="col" class="py-3">Type</th>
+                                <th scope="col" class="py-3">Details</th>
+                                <th scope="col" class="py-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                userEvents.forEach(event => {
+                    const formattedDate = new Date(event.date).toLocaleDateString('en-IN', {
+                        day: 'numeric', month: 'short', year: 'numeric'
+                    });
+
+                    let iconClass = 'bi-box-seam';
+                    let badgeClass = 'text-bg-secondary';
+                    let typeLabel = event.type;
+
+                    if (event.type === 'Money') {
+                        iconClass = 'bi-cash-coin';
+                        badgeClass = 'text-bg-success';
+                        typeLabel = 'Donation';
+                    } else if (event.type === 'Food' || event.title === 'Food Booking') {
+                        iconClass = 'bi-basket';
+                        badgeClass = 'text-bg-warning';
+                        typeLabel = 'Food';
+                    } else if (event.type === 'Clothes') {
+                        iconClass = 'bi-shop';
+                        badgeClass = 'text-bg-info';
+                        typeLabel = 'Clothes';
+                    } else if (event.type === 'Student Sponsorship') {
+                        iconClass = 'bi-mortarboard';
+                        badgeClass = 'text-bg-primary';
+                        typeLabel = 'Sponsorship';
+                    }
+
+                    historyHTML += `
+                        <tr>
+                            <td class="ps-3 fw-medium text-muted">${formattedDate}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-light text-primary" style="width: 32px; height: 32px;">
+                                        <i class="bi ${iconClass}"></i>
+                                    </div>
+                                    <span>${typeLabel}</span>
+                                </div>
+                            </td>
+                            <td>${event.details}</td>
+                            <td>
+                                <span class="badge ${event.status === 'Completed' ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis'} rounded-pill fw-normal px-3 py-2">
+                                    ${event.status}
+                                </span>
+                            </td>
+                        </tr>`;
+                });
+
+                historyHTML += '</tbody></table></div>';
+                historyBody.innerHTML = historyHTML;
+
+            } catch (error) {
+                console.error("Error fetching history:", error);
+                historyBody.innerHTML = '<p class="text-center text-danger">Failed to load history. Please try again later.</p>';
+            }
+        }
+
+        historyModal.addEventListener('show.bs.modal', renderDonationHistory);
+
+        function logout() {
+            if (confirm("Are you sure you want to sign out?")) {
+                localStorage.removeItem("userName");
+                localStorage.removeItem("userId");
+                localStorage.removeItem("userImage");
+                // Keeping location data might be useful, or clear all:
+                // localStorage.clear(); 
+                window.location.href = "home.html";
+            }
+        }
+    </script>
+</body>
+
+</html>
